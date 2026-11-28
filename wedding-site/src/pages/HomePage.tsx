@@ -12,7 +12,7 @@ export function HomePage() {
           <div className="divider">
             <i />♥<i />
           </div>
-          <p className="date">Saturday, June 12, 2027</p>
+          <p className="date">Saturday, June 19, 2027</p>
         </div>
       </section>
 

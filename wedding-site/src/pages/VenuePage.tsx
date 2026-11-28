@@ -17,7 +17,7 @@ export function VenuePage() {
           <div className="detail-list">
             <div>
               <span>Ceremony</span>
-              <strong>4:00 PM</strong>
+              <strong>11:00 AM</strong>
             </div>
             <div>
               <span>Reception</span>
@@ -28,13 +28,18 @@ export function VenuePage() {
               <strong>Garden formal</strong>
             </div>
           </div>
-          <a
-            className="primary-button"
-            href={`https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`}
-            target="_blank"
-            rel="noreferrer">
-            Get directions ↗
-          </a>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem" }}>
+            <a
+              className="primary-button"
+              href={`https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`}
+              target="_blank"
+              rel="noreferrer">
+              Get directions ↗
+            </a>
+            <a className="primary-button" href="#rsvp">
+              RSVP →
+            </a>
+          </div>
         </div>
         <div className="venue-gallery">
           <img
