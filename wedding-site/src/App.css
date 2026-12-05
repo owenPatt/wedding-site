@@ -354,6 +354,9 @@ textarea:focus {
   outline: 2px solid rgba(121, 143, 127, 0.4);
   border-color: var(--sage);
 }
+textarea {
+  resize: none;
+}
 fieldset {
   border: 0;
   padding: 0;
