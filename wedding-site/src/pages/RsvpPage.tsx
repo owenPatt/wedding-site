@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageIntro } from "../components/PageIntro";
-import { RSVP_EMAIL } from "../config";
+import { RSVP_FORM_ID } from "../config";
 
 const THANK_YOU_URL = `${window.location.origin}${import.meta.env.BASE_URL}#thank-you`;
 
@@ -21,7 +21,7 @@ export function RsvpPage() {
         text="Please send one response for each invited guest by May 1, 2027."
       />
       <section className="rsvp-wrap">
-        <form action={`https://formsubmit.co/${RSVP_EMAIL}`} method="POST">
+        <form action={`https://formsubmit.co/${RSVP_FORM_ID}`} method="POST">
           <input type="hidden" name="_subject" value="New wedding RSVP" />
           <input type="hidden" name="_template" value="table" />
           <input type="hidden" name="_next" value={THANK_YOU_URL} />
