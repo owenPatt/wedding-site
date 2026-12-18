@@ -1,17 +1,65 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { PageIntro } from "../components/PageIntro";
-import { RSVP_FORM_ID } from "../config";
+import { RSVP_BACKUP_EMAIL, RSVP_ENDPOINT } from "../config";
 
-const THANK_YOU_URL = `${window.location.origin}${import.meta.env.BASE_URL}#thank-you`;
+type Status = "idle" | "sending" | "failed";
+
+async function sendRsvp(body: URLSearchParams): Promise<void> {
+  // A form-encoded POST is a "simple" CORS request, so Apps Script accepts it
+  // without a preflight. The response is JSON: { ok: true } once the row is saved.
+  const response = await fetch(RSVP_ENDPOINT, { method: "POST", body });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const result = (await response.json()) as { ok?: boolean; error?: string };
+  if (!result.ok) throw new Error(result.error ?? "RSVP was not saved");
+}
+
+function backupMailto(data: URLSearchParams): string {
+  const lines: string[] = [];
+  data.forEach((value, key) => {
+    if (!key.startsWith("_") && value.trim()) lines.push(`${key}: ${value}`);
+  });
+  const subject = encodeURIComponent("Wedding RSVP");
+  const body = encodeURIComponent(lines.join("\n"));
+  return `mailto:${RSVP_BACKUP_EMAIL}?subject=${subject}&body=${body}`;
+}
 
 export function RsvpPage() {
   const [guestCount, setGuestCount] = useState(1);
   const [isDeclining, setIsDeclining] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [fallbackLink, setFallbackLink] = useState("");
 
   // Guest 1 is the person filling out the form, so we only ask for guests 2+.
   const additionalGuests = isDeclining
     ? []
     : Array.from({ length: guestCount - 1 }, (_, i) => i + 2);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+
+    const data = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, key) => {
+      if (typeof value === "string") data.append(key, value);
+    });
+
+    setStatus("sending");
+    try {
+      try {
+        await sendRsvp(data);
+      } catch {
+        // One automatic retry after a short pause.
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await sendRsvp(data);
+      }
+      window.location.hash = "thank-you";
+    } catch {
+      setFallbackLink(RSVP_BACKUP_EMAIL ? backupMailto(data) : "");
+      setStatus("failed");
+    }
+  }
+
+  const sending = status === "sending";
 
   return (
     <>
@@ -21,16 +69,14 @@ export function RsvpPage() {
         text="Please send one response for each invited guest by May 1, 2027."
       />
       <section className="rsvp-wrap">
-        <form action={`https://formsubmit.co/${RSVP_FORM_ID}`} method="POST">
-          <input type="hidden" name="_subject" value="New wedding RSVP" />
-          <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="_next" value={THANK_YOU_URL} />
+        <form onSubmit={handleSubmit}>
           <input
             className="honeypot"
             type="text"
             name="_honey"
             tabIndex={-1}
             autoComplete="off"
+            aria-hidden="true"
           />
 
           <label>
@@ -95,8 +141,23 @@ export function RsvpPage() {
             Dietary needs or a note for us
             <textarea name="Message" rows={5} />
           </label>
-          <button className="primary-button" type="submit">
-            Send our RSVP
+
+          {status === "failed" && (
+            <p className="form-error" role="alert">
+              Sorry, we couldn't save your RSVP just now.{" "}
+              {fallbackLink ? (
+                <>
+                  Please <a href={fallbackLink}>email it to us instead</a>; your
+                  answers are already filled in.
+                </>
+              ) : (
+                <>Please try again in a few minutes.</>
+              )}
+            </p>
+          )}
+
+          <button className="primary-button" type="submit" disabled={sending}>
+            {sending ? "Sending…" : "Send our RSVP"}
           </button>
         </form>
       </section>
